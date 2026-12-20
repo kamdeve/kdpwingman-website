@@ -1225,6 +1225,36 @@ body {background:linear-gradient(145deg,#fff4f5,transparent 610px),#fff;}
 .booking-card .enroll-primary {min-height:46px}
 .booking-card .booking-math {margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .booking-math summary,.past-edition summary,.resources summary {color:var(--wine);cursor:pointer;font-weight:650}
+.booking-math > summary {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:.65rem;
+  box-sizing:border-box;
+  min-height:48px;
+  padding:.65rem .85rem;
+  border:1px solid #dfb8c8;
+  border-radius:12px;
+  background:#fbf0f4;
+  line-height:1.35;
+  list-style:none;
+}
+.booking-math > summary::-webkit-details-marker { display:none; }
+.booking-math .deposit-pointer { width:1.85rem; height:1.3rem; }
+.booking-math > summary::after {
+  content:"";
+  width:.48rem;
+  height:.48rem;
+  margin-inline:.2rem;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+.booking-math[open] > summary::after { transform:translateY(2px) rotate(225deg); }
+.booking-math > summary:focus-visible { outline:3px solid var(--wine); outline-offset:3px; }
+@media (hover:hover) {
+  .booking-math > summary:hover { border-color:var(--wine); background:#f8e5ed; }
+}
 .simple-how {padding-block:clamp(24px,4vw,58px)}
 .simple-how h2,.resources>h2,.past-edition h2 {font-size:clamp(1.45rem,2.8vw,2.15rem);letter-spacing:-.04em;margin:0 0 14px}
 .simple-how ol {display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:0;list-style-position:inside}
