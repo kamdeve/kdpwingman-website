@@ -16,10 +16,6 @@
     try { await film.play(); } catch { film.controls = true; }
   };
   film.addEventListener('ended', () => { play.hidden = false; });
-  readPublic('stats/total-users').then(data => {
-    if (!Number.isSafeInteger(data.total) || data.total < 0) throw new Error();
-    byId('registered-total').textContent = data.total.toLocaleString('pl-PL');
-  }).catch(() => { byId('registered-total').textContent = 'Brak danych'; });
   function element(tag, text) {
     const node = document.createElement(tag);
     node.textContent = text; return node;
@@ -42,58 +38,65 @@
     {month:'2025-02', users:15, price:21.51},
     {month:'2025-01', users:20, price:17.23}
   ];
-  const wholePLN = new Intl.NumberFormat('pl-PL', {style:'currency', currency:'PLN', maximumFractionDigits:0, minimumFractionDigits:0, useGrouping:true});
-  const monthName = new Intl.DateTimeFormat('pl-PL', {month:'long', year:'numeric', timeZone:'UTC'});
-  function archiveCard(row) {
-    const card = document.createElement('li');
-    const label = element('time', monthName.format(new Date(row.month + '-01T00:00:00Z')));
-    label.dateTime = row.month;
-    if (!row.diamond) label.className = 'platinum';
-    const details = document.createElement('dl');
-    for (const [name, value] of [
-      ['Plan samodzielny', row.retail.toLocaleString('pl-PL',{style:'currency',currency:'USD'})],
-      ['Uczestnicy', String(row.users)],
-      ['Cena zrzutkowa', row.price.toLocaleString('pl-PL',{style:'currency',currency:'PLN'})]
-    ]) {
-      const pair = document.createElement('div');
-      pair.append(element('dt', name), element('dd', value));
-      details.append(pair);
-    }
-    card.append(label, element('h4', 'Helium 10 ' + (row.diamond ? 'Diamond' : 'Platinum')), details);
-    return card;
+  const monthName = new Intl.DateTimeFormat('pl-PL', {month:'long',year:'numeric',timeZone:'UTC'});
+  const currency = new Intl.NumberFormat('pl-PL', {style:'currency',currency:'PLN'});
+  function monthLabel(month) { return monthName.format(new Date(month + '-01T12:00:00Z')); }
+  function editionLine(row) {
+    const price = row.total == null ? '' : ' · średni koszt miejsca z opłatą ' + currency.format(row.total);
+    return monthLabel(row.month) + ' · uczestnicy: ' + row.users + price;
+  }
+  function addHistory(parent, title, rows) {
+    if (!rows.length) return;
+    const list = document.createElement('ul');
+    list.append(...rows.map(row => element('li',editionLine(row))));
+    parent.append(element('h3',title),list);
   }
   async function loadArchive() {
-    const live = await readPublic('stats/history');
-    if (!Array.isArray(live) || !live.length) throw new Error('Brak historii');
-    const months = new Map();
-    for (const row of [...live, ...manualEditions]) {
-      const users = Number(row.users), price = Number(row.price);
-      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(row.month) || !Number.isSafeInteger(users) || users <= 0 || row.price == null || !Number.isFinite(price) || price < 0) throw new Error('Błędne dane edycji');
-      const diamond = row.month >= '2026-05';
-      const retail = diamond ? 287.20 : row.month >= '2026-01' ? 90.30 : 79.20;
-      months.set(row.month, {month:row.month, users, price, retail, diamond, saving:retail * 3.95 - price - 10});
+    const settled = await readPublic('settled-editions');
+    if (!Array.isArray(settled)) throw new Error('Brak historii');
+    const content = byId('archive-content');
+    content.replaceChildren();
+    const confirmed = new Set(settled.map(row => row.month));
+    addHistory(content,'Rozliczone edycje',settled);
+    const summary = byId('past-summary');
+    summary.textContent = settled.length ? editionLine(settled[0]) : 'Brak zapisanych rozliczeń w środowisku testowym.';
+    // Older public attendance records do not contain settlement receipts.
+    // Show participation only, excluding open/future editions and duplicates.
+    let historical = [];
+    try { historical = await readPublic('stats/history'); } catch { /* curated records are still available */ }
+    const warsawDay = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/Warsaw'}).format(new Date());
+    const monthOfAccess = warsawDay.slice(0,7);
+    const records = new Map();
+    for (const row of [...historical,...manualEditions]) {
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(row.month) && (row.month < monthOfAccess || (row.month === monthOfAccess && Number(warsawDay.slice(8)) >= 5)) && !confirmed.has(row.month) && Number(row.users)>0) {
+        records.set(row.month,{month:row.month,users:Number(row.users)});
+      }
     }
-    const rows = [...months.values()].sort((a,b) => b.month.localeCompare(a.month));
-    const total = rows.reduce((sum,row) => sum + row.saving * row.users, 0);
-    const accesses = rows.reduce((sum,row) => sum + row.users, 0);
-    byId('archive-total').textContent = '≈ ' + wholePLN.format(total);
-    byId('archive-accesses').textContent = 'Łączna liczba dostępów: ' + accesses.toLocaleString('pl-PL');
-    byId('archive-latest').textContent = '≈ ' + wholePLN.format(rows[0].saving);
-    byId('archive-loyal').textContent = '≈ ' + wholePLN.format(rows.reduce((sum,row) => sum + row.saving, 0));
-    byId('archive-first').replaceChildren(...rows.slice(0,3).map(archiveCard));
-    byId('archive-older').replaceChildren(...rows.slice(3).map(archiveCard));
-    byId('archive-older-count').textContent = String(Math.max(0,rows.length - 3));
-    byId('archive-more').hidden = rows.length <= 3;
-    byId('archive-status').hidden = true;
-    byId('archive-content').hidden = false;
+    const older = [...records.values()].sort((a,b)=>b.month.localeCompare(a.month));
+    addHistory(content,'Historia uczestnictwa',older);
+    if (!settled.length && older.length) {
+      byId('past-title').textContent = 'Z historii Wingmana';
+      summary.textContent = editionLine(older[0]);
+    }
   }
   loadArchive().catch(() => {
-    byId('archive-status').textContent = 'Nie udało się wczytać historii zrzutek. ';
+    byId('past-summary').textContent = 'Nie udało się wczytać historii. ';
     const retry = element('button','Spróbuj ponownie');
     retry.type = 'button';
     retry.onclick = () => location.reload();
-    byId('archive-status').append(retry);
+    byId('past-summary').append(retry);
   });
+  function openLinkedSection() {
+    const target = document.getElementById(location.hash.slice(1));
+    const disclosure = target?.closest('details');
+    if (disclosure) disclosure.open = true;
+  }
+  window.addEventListener('hashchange',openLinkedSection);
+  document.querySelectorAll('.mast a[href^="#"]').forEach(link => link.addEventListener('click',() => {
+    const section = document.getElementById(link.hash.slice(1));
+    if (section?.tagName === 'DETAILS') section.open = true;
+  }));
+  openLinkedSection();
   let posts = [], shown = 3;
   function newsItem(post) {
     const card = element('article',''); card.className = 'entry';

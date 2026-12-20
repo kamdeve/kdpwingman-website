@@ -9,6 +9,7 @@ async function respond(request, assets) {
     '/api/forgot-password':['POST','/api/forgot-password'], '/api/reset-password':['POST','/api/reset-password'],
     '/api/register':['POST','/api/register'], '/api/login':['POST','/api/login'],
     '/api/group-buy/status':['GET','/api/enrollment/status'], '/public-data/group-buy/status':['GET','/api/enrollment/status'],
+    '/public-data/settled-editions':['GET','/api/enrollment/settled-editions'],
     '/api/enrollment/panel':['GET','/api/enrollment/panel'], '/api/enrollment/me':['GET','/api/enrollment/me'], '/api/enrollment/continue':['POST','/api/enrollment/continue'],
     '/api/enrollment/receipt':['POST','/api/enrollment/receipt'], '/api/enrollment/webhook':['POST','/api/enrollment/webhook']
   };

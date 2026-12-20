@@ -50,7 +50,12 @@
     confirmation.hidden = !member?.joined;
     $('join-note').hidden = Boolean(member?.joined);
     $('edition-next-wrap').hidden = Boolean(member?.joined || member?.free || edition?.isLocked);
-    $('edition-fee-line').hidden = $('edition-next-wrap').hidden;
+    $('booking-offer').hidden = Boolean(member?.joined || edition?.isLocked);
+    $('booking-forecast').hidden = Boolean(member?.free);
+    $('forecast-caption').hidden = Boolean(member?.free);
+    $('today-label').textContent = member?.free ? 'Złoty Bilet' : member ? 'Dziś dopłacasz' : 'Dziś wpłacasz';
+    $('today-due').textContent = member ? money(member.free ? 0 : member.due) : '75 zł';
+    $('over-deposit').hidden = Boolean(member?.free) || $('booking-total').dataset.over !== 'true';
     if (retryLoad) { form.hidden = true; start.hidden = false; start.textContent = 'Spróbuj ponownie'; return; }
     if (!edition) { start.disabled = true; return; }
     if (member?.joined) {
@@ -65,7 +70,7 @@
       form.hidden = true; start.hidden = false;
       start.textContent = member.free ? 'Dołącz z darmowym biletem' : member.due ? 'Przejdź do płatności · ' + money(member.due) : 'Dołącz z portfela · 75 zł';
       if (member.credit) $('join-note').textContent = 'Nadwyżka z minimalnej wpłaty pozostanie w portfelu: ' + money(member.credit) + '.';
-    } else start.textContent = 'Dołącz do zrzutki';
+    } else start.textContent = 'Zarezerwuj miejsce';
   }
   async function refreshMember() {
     member = null;
@@ -87,6 +92,7 @@
     // At 00:00 UTC Warsaw is one or two hours ahead, depending on the edition.
     const close = first - Number(warsawClock.format(first)) * 3600000;
     const opening = Date.UTC(year, monthNumber - 2, 5);
+    $('closing-date').textContent = dateLabel.format(first - 86400000);
     $('edition-window').textContent = 'Zapisy od ' + dateLabel.format(opening) + ' do ' + dateLabel.format(first - 86400000) + ', do godz. 23:59 czasu polskiego.';
     $('edition-clock').hidden = false;
     function tick() {
@@ -173,7 +179,9 @@
     const perPayerUSD = payers > 0 ? accountUSD * accounts / payers : 0;
     seatQuote('edition-current', valid && payers > 0 && !unknownPayer ? quote.shareCents(accounts, payers) : null, perPayerUSD);
     $('edition-plan-cost').textContent = quote ? 'Jedno konto Diamond po rabacie: 287,20 USD ≈ ' + money(quote.shareCents(1, 1)) + '. ' + quote.rateLabel : 'Plan Diamond po rabacie kosztuje 287,20 USD za konto.';
-    $('edition-fee-line').textContent = 'Opłata serwisowa: 10 zł za miejsce.';
+    $('booking-total').textContent = 'W trakcie wyceny';
+    $('booking-total').dataset.over = 'false';
+    $('over-deposit').hidden = true;
     seatQuote('edition-next', null, null);
     $('edition-goals').hidden = true;
     if (!valid || unknownPayer || !Number.isFinite(votes)) return;
@@ -185,7 +193,11 @@
     window.dispatchEvent(new Event('wingman-cinema-start'));
     const next = estimate(users + 1, payers + 1);
     seatQuote('edition-next', next.cents, next.usd);
-    $('edition-fee-line').textContent = 'Z opłatą serwisową 10 zł: ' + money(next.cents + 1000) + ' po Twoim dołączeniu.';
+    const total = next.cents + 1000;
+    $('booking-total').textContent = money(total);
+    $('booking-total').dataset.over = String(total > 7500);
+    $('forecast-caption').textContent = 'Po Twoim dołączeniu grupa będzie liczyć ' + (users + 1) + ' os. Prognoza obejmuje 10 zł opłaty serwisowej.';
+    $('over-deposit').hidden = Boolean(member?.free) || total <= 7500;
     $('edition-goal-note').textContent = 'Płacące osoby: ' + payers + ' z ' + users + '. Szacunek zakłada, że kolejna osoba wpłaci depozyt.';
     showGoals(users, payers, estimate);
   }
@@ -255,7 +267,7 @@
       if (params.has('cancelled')) message.textContent = 'Płatność anulowana. Możesz wrócić do zapisu.';
       if (!member && !edition.isLocked) {
         setMode(localStorage.getItem('wingman_user') ? 'login' : 'register');
-        form.hidden = false;
+        form.hidden = true;
       }
     } catch (err) { retryLoad = true; throw err; }
   }
