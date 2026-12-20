@@ -1049,12 +1049,39 @@ body {background:linear-gradient(145deg,#fff4f5,transparent 610px),#fff;}
 .edition-live h3 { margin:0; font-size:clamp(1.22rem,2vw,1.6rem); }
 .edition-attendance { display:flex; align-items:baseline; gap:8px; margin:5px 0 13px; }
 .edition-attendance strong { color:var(--wine); font-variant-numeric:tabular-nums; }
-.edition-prices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 12px; }
-.edition-prices > div { padding:12px; border-radius:10px; background:#f4eef0; }
-.edition-prices > div + div { background:#def5e9; color:#12583a; box-shadow:inset 0 0 0 1px #a5d9bf; }
-.edition-prices > div + div dd { color:#08603d; }
-.edition-prices dt { font-size:.88rem; }
-.edition-prices dd { margin:3px 0 0; font-weight:700; font-size:clamp(1.25rem,2.5vw,1.95rem); line-height:1.15; font-variant-numeric:tabular-nums; }
+.edition-prices {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+  gap:10px;
+  margin:0 0 12px;
+}
+.booking-math .edition-prices > div {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:6px;
+  min-width:0;
+  padding:12px 14px;
+  border:0;
+  border-radius:10px;
+  background:#f4eef0;
+}
+.booking-math .edition-prices > #edition-next-wrap {
+  color:#12583a;
+  background:#def5e9;
+  box-shadow:inset 0 0 0 1px #a5d9bf;
+}
+.edition-prices dt { font-size:.88rem; line-height:1.35; }
+.edition-prices dd {
+  margin:auto 0 0;
+  text-align:start;
+  white-space:nowrap;
+  font-weight:700;
+  font-size:clamp(1.2rem,2vw,1.55rem);
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
 .edition-live small { display:block; color:var(--muted); line-height:1.45; }
 @media(max-width:620px) {
   .join-grid { gap:18px; }
